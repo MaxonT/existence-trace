@@ -2,6 +2,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import tomllib
 import unittest
 
@@ -54,6 +55,34 @@ class MethodologyPageTest(unittest.TestCase):
             self.assertIn(d["label"]["en"], page)
         self.assertIn("125", page)  # states that the PAD 125-word mapping is not written
         self.assertIn("methodology.html", open(os.path.join(REPO, "docs", "index.html"), encoding="utf-8").read())
+
+
+class InstallerScriptTest(unittest.TestCase):
+    def setUp(self):
+        self.script = os.path.join(REPO, "docs", "install.sh")
+
+    def run_script(self, *args, stdin_from_pipe=False):
+        if stdin_from_pipe:
+            with open(self.script, "rb") as fh:
+                return subprocess.run(["bash", "-s", "--", *args], stdin=fh,
+                                      capture_output=True, text=True)
+        return subprocess.run(["bash", self.script, *args], capture_output=True, text=True)
+
+    def test_help_from_file_prints_header_and_exits_zero(self):
+        out = self.run_script("--help")
+        self.assertEqual(out.returncode, 0)
+        self.assertIn("existence-trace installer", out.stdout)
+
+    def test_help_from_pipe_prints_hint_and_exits_zero(self):
+        out = self.run_script("--help", stdin_from_pipe=True)
+        self.assertEqual(out.returncode, 0)
+        self.assertEqual(out.stderr, "")
+        self.assertIn("help needs a saved copy", out.stdout)
+
+    def test_unknown_option_exits_two(self):
+        out = self.run_script("--dryrun")
+        self.assertEqual(out.returncode, 2)
+        self.assertIn("unknown option: --dryrun", out.stderr)
 
 
 if __name__ == "__main__":

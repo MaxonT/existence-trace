@@ -20,7 +20,13 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY=1 ;;
     --ref) REF="${2:?--ref needs a branch, tag or commit}"; shift ;;
-    -h|--help) sed -n '2,11p' "$0" 2>/dev/null | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)
+     if [ -f "$0" ]; then
+       sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+     else
+       printf '%s\n' "help needs a saved copy: curl -o install.sh https://maxont.github.io/existence-trace/install.sh then bash install.sh --help"
+     fi
+     exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
